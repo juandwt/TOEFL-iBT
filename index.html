@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOEFL Daily — Minimalist Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --surface: #14171d;
+      --surface-2: #1b2028;
+      --border: #262c36;
+      --text: #e6ebf2;
+      --muted: #8b95a5;
+      --accent: #58a6ff;
+      --accent-soft: rgba(88, 166, 255, 0.14);
+      --green: #3fb950;
+      --green-soft: rgba(63, 185, 80, 0.15);
+      --amber: #d29922;
+      --red: #f85149;
+      --radius: 10px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Bar */
+    header {
+      min-height: 58px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--text); }
+    .pill strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .status-dot.warn { background: var(--amber); }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); background: #212731; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      color: #09111e;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.primary:hover:not(:disabled) { background: #79b8ff; }
+    button.success {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(63, 185, 80, 0.4);
+    }
+    button.danger {
+      background: rgba(248, 81, 73, 0.12);
+      color: #ff7b72;
+      border-color: rgba(248, 81, 73, 0.35);
+    }
+
+    /* Main Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 292px 1fr;
+      flex: 1;
+      min-height: calc(100vh - 58px);
+    }
+
+    .layout.exam-focus-mode {
+      grid-template-columns: 1fr;
+    }
+
+    .layout.exam-focus-mode aside {
+      display: none;
+    }
+
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .side-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .link-btn:hover { text-decoration: underline; background: none; }
+
+    /* Mini Calendar */
+    .calendar-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cal-nav { display: flex; gap: 4px; }
+    .cal-nav button { padding: 2px 8px; font-size: 12px; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .cal-dow {
+      font-size: 10px;
+      color: var(--muted);
+      padding-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      position: relative;
+      color: var(--muted);
+      border: 1px solid transparent;
+      user-select: none;
+    }
+    .cal-day.current-month { color: var(--text); }
+    .cal-day:hover { background: var(--surface-2); }
+    .cal-day.today { border-color: var(--accent); font-weight: 700; color: var(--accent); }
+    .cal-day.selected { background: var(--accent-soft); border-color: rgba(88, 166, 255, 0.5); color: var(--text); }
+    .cal-day.done::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      position: absolute;
+      bottom: 3px;
+    }
+
+    /* Saved Exams List */
+    .exam-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 330px;
+      overflow-y: auto;
+    }
+
+    .exam-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .exam-item:hover { border-color: #3d4654; }
+    .exam-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .exam-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .exam-item-date {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .exam-item-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+
+    .io-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Content Canvas */
+    main {
+      padding: 24px 28px;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .hub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .hub-header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .hub-header p {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-top: 4px;
+    }
+
+    .active-exam-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .sections-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .section-card:hover { border-color: #3a4352; }
+
+    .section-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .section-card h2 { font-size: 17px; font-weight: 600; }
+    .section-card p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    .badge {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(63, 185, 80, 0.35);
+    }
+
+    /* Section Workspace */
+    .section-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .section-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-topbar h2 { font-size: 20px; font-weight: 700; }
+
+    .timer-box {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .passage-text p {
+      margin-bottom: 12px;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    .passage-text p:last-child { margin-bottom: 0; }
+
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .q-meta {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .q-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .option-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 13.5px;
+      color: var(--text);
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .option-label:hover { background: var(--surface-2); border-color: var(--border); }
+    .option-label input { margin-top: 3px; accent-color: var(--accent); }
+
+    .option-label.correct-opt {
+      background: var(--green-soft);
+      border-color: rgba(63, 185, 80, 0.45);
+    }
+    .option-label.wrong-opt {
+      background: rgba(248, 81, 73, 0.14);
+      border-color: rgba(248, 81, 73, 0.45);
+    }
+
+    .explanation-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Audio Player */
+    .audio-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .transcript-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      white-space: pre-line;
+    }
+
+    /* Speaking & Writing */
+    textarea, input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+    textarea:focus, input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    .result-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-top: 16px;
+    }
+
+    .score-highlight {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--green);
+      margin-bottom: 8px;
+    }
+
+    .completion-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 6px; }
+    .modal p { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      z-index: 60;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
+      .sections-grid { grid-template-columns: 1fr; }
+      main { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. TOP HEADER -->
+  <header>
+    <div class="brand" onclick="goHome()">
+      <span class="brand-dot"></span>
+      <span>TOEFL Daily</span>
+    </div>
+
+    <div class="top-actions">
+      <div class="pill" onclick="openApiModal('usage')" title="Daily API usage vs configured daily limit">
+        <span>Today API:</span>
+        <strong id="hdr-req-count">0/100</strong>
+        <span>req</span>
+        <span>·</span>
+        <strong id="hdr-tok-count">0</strong>
+        <span>tok</span>
+      </div>
+
+      <div class="pill" onclick="openApiModal('key')" title="Configure Gemini API key and daily limit">
+        <span class="status-dot" id="hdr-api-dot"></span>
+        <strong id="hdr-api-label">Fallback Mode</strong>
+      </div>
+
+      <button class="primary" id="btn-new-exam" onclick="createNewExam()">+ New Exam</button>
+    </div>
+  </header>
+
+  <div class="layout" id="main-layout">
+    <!-- 2. LEFT SIDEBAR: CALENDAR + SAVED EXAMS (HOME ONLY) -->
+    <aside id="home-sidebar">
+      <div>
+        <div class="side-section-title">
+          <span>Study Calendar</span>
+          <button class="link-btn" onclick="clearDateFilter()">Show all</button>
+        </div>
+        <div class="calendar-card">
+          <div class="cal-header">
+            <span id="cal-month-label">December 2026</span>
+            <div class="cal-nav">
+              <button onclick="changeMonth(-1)">‹</button>
+              <button onclick="jumpToday()">Today</button>
+              <button onclick="changeMonth(1)">›</button>
+            </div>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="side-section-title">
+          <span>Saved Exams (<span id="saved-count">0</span>)</span>
+          <span id="filter-badge" style="color: var(--accent); font-size: 11px;"></span>
+        </div>
+        <div class="exam-list" id="exam-list"></div>
+      </div>
+
+      <div class="io-row">
+        <button onclick="exportExamsJSON()">Export JSON</button>
+        <button onclick="document.getElementById('import-file-input').click()">Import JSON</button>
+        <input type="file" id="import-file-input" accept="application/json" class="hidden" onchange="importExamsJSON(event)" />
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main>
+      <!-- HUB VIEW -->
+      <div id="view-hub">
+        <div class="hub-header">
+          <div>
+            <h1>Daily TOEFL iBT Practice</h1>
+            <p>Focused daily sessions with saved history so you can review or retake any exam without extra API calls.</p>
+          </div>
+        </div>
+
+        <div class="active-exam-banner">
+          <div>
+            <strong id="active-exam-title">Exam #1 — Lunar Locking & Campus Advising</strong>
+            <span class="exam-item-date" id="active-exam-date" style="margin-left: 8px;">2026-12-11</span>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <span class="badge" id="active-exam-progress">0/4 sections completed</span>
+            <button onclick="resetActiveExamAnswers()">Retake Exam</button>
+          </div>
+        </div>
+
+        <div class="sections-grid">
+          <div class="section-card">
+            <div class="section-card-top">
+              <div>
+                <h2>Reading</h2>
+                <p>1 academic passage with 10 TOEFL-style questions (vocabulary, inference, purpose, factual, summary).</p>
+              </div>
+              <span class="badge" id="badge-reading">10 Qs</span>
+            </div>
+            <div>
+              <button class="primary" onclick="openSection('reading')">Open Reading</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-top">
+              <div>
+                <h2>Listening</h2>
+                <p>2 short academic audios (~45–60s): Campus Conversation + Mini-Lecture, 3 questions each (6 total).</p>
+              </div>
+              <span class="badge" id="badge-listening">2 Audios · 6 Qs</span>
+            </div>
+            <div>
+              <button class="primary" onclick="openSection('listening')">Open Listening</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-top">
+              <div>
+                <h2>Speaking</h2>
+                <p>4 TOEFL tasks (independent & integrated) with prep/response timers, mic recording, and AI feedback.</p>
+              </div>
+              <span class="badge" id="badge-speaking">4 Tasks</span>
+            </div>
+            <div>
+              <button class="primary" onclick="openSection('speaking')">Open Speaking</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-top">
+              <div>
+                <h2>Writing</h2>
+                <p>Academic Discussion & Integrated Writing tasks with live word count, timer, and optional AI grading.</p>
+              </div>
+              <span class="badge" id="badge-writing">2 Tasks</span>
+            </div>
+            <div>
+              <button class="primary" onclick="openSection('writing')">Open Writing</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- READING VIEW -->
+      <div id="view-reading" class="hidden">
+        <div class="section-topbar">
+          <div class="section-topbar-left">
+            <button onclick="goHome()">← Back to Home</button>
+            <h2>Reading Section (10 Questions)</h2>
+          </div>
+          <div class="timer-box" id="timer-reading">18:00</div>
+        </div>
+
+        <div class="panel">
+          <h3 id="reading-title" style="font-size: 17px; margin-bottom: 10px;"></h3>
+          <div class="passage-text" id="reading-passage"></div>
+        </div>
+
+        <div id="reading-questions"></div>
+
+        <div class="completion-footer">
+          <button class="primary" id="btn-submit-reading" onclick="gradeReading()">Submit Reading (10 Qs)</button>
+          <button onclick="goHome()">Back to Home</button>
+        </div>
+
+        <div id="reading-result" class="result-box hidden"></div>
+      </div>
+
+      <!-- LISTENING VIEW -->
+      <div id="view-listening" class="hidden">
+        <div class="section-topbar">
+          <div class="section-topbar-left">
+            <button onclick="goHome()">← Back to Home</button>
+            <h2>Listening Section (2 Short Audios · 6 Questions)</h2>
+          </div>
+          <div class="timer-box" id="timer-listening">10:00</div>
+        </div>
+
+        <div id="listening-items"></div>
+
+        <div class="completion-footer">
+          <button class="primary" id="btn-submit-listening" onclick="gradeListening()">Submit Listening (6 Qs)</button>
+          <button onclick="goHome()">Back to Home</button>
+        </div>
+
+        <div id="listening-result" class="result-box hidden"></div>
+      </div>
+
+      <!-- SPEAKING VIEW -->
+      <div id="view-speaking" class="hidden">
+        <div class="section-topbar">
+          <div class="section-topbar-left">
+            <button onclick="goHome()">← Back to Home</button>
+            <h2>Speaking Section (4 Tasks)</h2>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="speaking-task-tabs"></div>
+        </div>
+
+        <div class="panel">
+          <div class="q-meta" id="speaking-task-type">Task 1 · Independent</div>
+          <p id="speaking-prompt" style="font-size: 14.5px; margin-bottom: 14px;"></p>
+
+          <div id="speaking-context-box" class="explanation-box hidden" style="margin-bottom: 14px;"></div>
+
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+            <div class="timer-box" id="speaking-clock">Prep: 00:15</div>
+            <button onclick="startSpeakingPrep()">Start Prep</button>
+            <button onclick="startSpeakingResponse()">Start Answer</button>
+            <button class="success" id="btn-rec-start" onclick="startMicRecording()">Record Mic</button>
+            <button class="danger" id="btn-rec-stop" onclick="stopMicRecording()" disabled>Stop Mic</button>
+          </div>
+
+          <audio id="speaking-playback" controls class="hidden" style="width: 100%; margin-bottom: 12px;"></audio>
+
+          <div class="field">
+            <label for="speaking-notes">Notes / Spoken Transcript (used for AI grading)</label>
+            <textarea id="speaking-notes" placeholder="Jot down key points or paste/type what you said..."></textarea>
+          </div>
+
+          <div class="completion-footer">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="primary" onclick="gradeSpeakingTask()">Grade Speaking Task</button>
+              <button onclick="saveSpeakingNotes()">Save Notes</button>
+            </div>
+            <button onclick="goHome()">Back to Home</button>
+          </div>
+        </div>
+
+        <div id="speaking-result" class="result-box hidden"></div>
+      </div>
+
+      <!-- WRITING VIEW -->
+      <div id="view-writing" class="hidden">
+        <div class="section-topbar">
+          <div class="section-topbar-left">
+            <button onclick="goHome()">← Back to Home</button>
+            <h2>Writing Section (2 Tasks)</h2>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div id="writing-task-tabs" style="display: flex; gap: 6px;"></div>
+            <div class="timer-box" id="timer-writing">20:00</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="q-meta" id="writing-task-label">Task 1 · Academic Discussion</div>
+          <p id="writing-prompt" style="font-size: 14.5px; margin-bottom: 12px;"></p>
+          <div id="writing-source-box" class="explanation-box hidden" style="margin-bottom: 14px;"></div>
+
+          <div class="field">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+              <label for="writing-essay" style="margin-bottom: 0;">Your Response</label>
+              <span id="writing-word-count" style="font-size: 12px; color: var(--muted); font-family: var(--mono);">0 words</span>
+            </div>
+            <textarea id="writing-essay" oninput="updateWritingCount()" placeholder="Write your TOEFL response here..."></textarea>
+          </div>
+
+          <div class="completion-footer">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="primary" onclick="gradeWritingTask()">Grade Writing Task</button>
+              <button onclick="saveWritingDraft()">Save Draft</button>
+            </div>
+            <button onclick="goHome()">Back to Home</button>
+          </div>
+        </div>
+
+        <div id="writing-result" class="result-box hidden"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- SETTINGS & API USAGE MODAL -->
+  <div class="modal-backdrop" id="api-modal" onclick="if(event.target===this)closeApiModal()">
+    <div class="modal">
+      <h3>Gemini API & Daily Usage</h3>
+      <p>Configure your Gemini API key and daily request limit. Usage counts are tracked locally per day.</p>
+
+      <div class="field">
+        <label for="input-api-key">Gemini API Key (stored locally in browser)</label>
+        <input type="password" id="input-api-key" placeholder="AIza..." />
+      </div>
+
+      <div class="field">
+        <label for="input-daily-limit">Configured Daily Request Limit (RPD)</label>
+        <input type="number" id="input-daily-limit" min="1" max="5000" value="100" />
+      </div>
+
+      <div class="explanation-box" style="margin-bottom: 14px;">
+        <div><strong>Today's Requests:</strong> <span id="modal-req-stat">0 / 100</span> (<span id="modal-req-rem">100</span> remaining)</div>
+        <div><strong>Today's Tokens:</strong> <span id="modal-tok-stat">0</span></div>
+        <div><strong>Model:</strong> <code>gemini-2.5-flash</code> (text/grading) &amp; <code>gemini-2.5-flash-preview-tts</code> (audio)</div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; gap: 8px;">
+        <button onclick="resetTodayUsage()">Reset Today Count</button>
+        <div style="display: flex; gap: 8px;">
+          <button onclick="closeApiModal()">Cancel</button>
+          <button class="primary" onclick="saveApiSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== CONSTANTS & STORAGE KEYS ====================
+    const STORAGE_KEYS = {
+      EXAMS: 'toefl_daily_exams_v1',
+      ACTIVE_ID: 'toefl_daily_active_exam_v1',
+      SETTINGS: 'toefl_daily_settings_v1',
+      USAGE: 'toefl_daily_usage_v1'
+    };
+
+    const TODAY_STR = '2026-12-11'; // Highlighted default study date: Dec 11, 2026
+
+    // ==================== BUILT-IN FALLBACK EXAM ====================
+    function buildInitialExamSet() {
+      return [
+        {
+          id: 'exam-2026-12-11-1',
+          date: '2026-12-11',
+          title: 'Exam #1 — Tidal Locking & Academic Advising',
+          createdAt: '2026-12-11T09:00:00',
+          completedSections: {},
+          scores: {},
+          reading: {
+            title: 'Mycorrhizal Networks and Forest Resilience',
+            passage: [
+              'Beneath the forest floor lies an intricate subterranean web formed by fungal filaments known as hyphae that attach to plant roots, creating symbiotic structures called mycorrhizae. Through this underground partnership, fungi extract scarcely available minerals such as phosphorus and nitrogen from soil particles and transfer them to host plants. In return, plants supply the fungi with carbon-rich carbohydrates synthesized during photosynthesis.',
+              'Ecologists have observed that older, deeper-rooted trees often connect to numerous surrounding saplings through these fungal conduits. When a sapling grows in heavy shade where photosynthesis is limited, carbon compounds can move through the network from sunlit neighbors, improving the young tree’s chances of survival.',
+              'Chemical signaling also travels along mycorrhizal pathways. In controlled experiments, when foliage on one plant was damaged by herbivores or pathogens, neighboring plants linked by intact fungal threads elevated defensive compounds earlier than unlinked controls. However, researchers caution against anthropomorphizing forests as intentional communities; nutrient and signal movement largely reflects resource gradients and evolutionary trade-offs rather than conscious altruism.'
+            ],
+            questions: [
+              {
+                type: 'Factual Information',
+                q: 'According to paragraph 1, what do plants provide to mycorrhizal fungi?',
+                options: [
+                  'Phosphorus and nitrogen minerals',
+                  'Carbohydrates produced by photosynthesis',
+                  'Protective fungal filaments called hyphae',
+                  'Water drawn from deep bedrock'
+                ],
+                answer: 1,
+                explanation: 'Paragraph 1 states that plants supply fungi with carbon-rich carbohydrates synthesized during photosynthesis.'
+              },
+              {
+                type: 'Vocabulary in Context',
+                q: 'The word "intricate" in paragraph 1 is closest in meaning to',
+                options: ['complex', 'fragile', 'ancient', 'hidden'],
+                answer: 0,
+                explanation: '"Intricate" describes a web with many interconnected details—closest to "complex".'
+              },
+              {
+                type: 'Inference',
+                q: 'What can be inferred about shaded saplings in a forest?',
+                options: [
+                  'They rarely survive without direct sunlight.',
+                  'They may rely partially on carbon transferred through fungal links.',
+                  'They prevent mature trees from absorbing nitrogen.',
+                  'They produce more carbohydrates than canopy trees.'
+                ],
+                answer: 1,
+                explanation: 'Paragraph 2 explains that shaded saplings with limited photosynthesis can receive carbon through connected fungal networks.'
+              },
+              {
+                type: 'Rhetorical Purpose',
+                q: 'Why does the author mention "controlled experiments" in paragraph 3?',
+                options: [
+                  'To criticize field biologists for ignoring soil chemistry',
+                  'To provide empirical evidence of chemical signaling between connected plants',
+                  'To show that fungi harm plants under laboratory conditions',
+                  'To prove trees intentionally share food with neighbors'
+                ],
+                answer: 1,
+                explanation: 'The experiments demonstrate that stress signals travel through fungal threads so linked neighbors activate defenses sooner.'
+              },
+              {
+                type: 'Factual Information',
+                q: 'What happened to linked neighboring plants after one plant’s foliage was damaged in paragraph 3?',
+                options: [
+                  'They stopped absorbing phosphorus.',
+                  'They shed their leaves immediately.',
+                  'They increased defensive compounds earlier than unlinked plants.',
+                  'They severed their fungal connections.'
+                ],
+                answer: 2,
+                explanation: 'Paragraph 3 notes that linked neighbors elevated defensive compounds earlier than unlinked controls.'
+              },
+              {
+                type: 'Vocabulary in Context',
+                q: 'The word "elevated" in paragraph 3 is closest in meaning to',
+                options: ['delayed', 'increased', 'concealed', 'weakened'],
+                answer: 1,
+                explanation: 'In context, plants "elevated defensive compounds," meaning they increased them.'
+              },
+              {
+                type: 'Inference',
+                q: 'What caution do researchers offer at the end of paragraph 3?',
+                options: [
+                  'Do not interpret plant-fungus interactions as conscious human-like generosity.',
+                  'Do not study mycorrhizae outside tropical forests.',
+                  'Assume fungi always harm their host plants.',
+                  'Treat all underground signals as random noise.'
+                ],
+                answer: 0,
+                explanation: 'Researchers warn against anthropomorphizing forests and attribute patterns to gradients and trade-offs rather than conscious altruism.'
+              },
+              {
+                type: 'Negative Factual',
+                q: 'All of the following are mentioned in the passage EXCEPT',
+                options: [
+                  'fungi helping supply nitrogen and phosphorus',
+                  'carbon movement toward shaded saplings',
+                  'early defensive responses in linked plants',
+                  'commercial harvesting of fungal filaments'
+                ],
+                answer: 3,
+                explanation: 'Commercial harvesting of fungal filaments is never mentioned in the passage.'
+              },
+              {
+                type: 'Reference',
+                q: 'The phrase "these fungal conduits" in paragraph 2 refers to',
+                options: [
+                  'sunlit canopies',
+                  'mycorrhizal networks connecting trees and saplings',
+                  'soil particles rich in nitrogen',
+                  'herbivore mouthparts'
+                ],
+                answer: 1,
+                explanation: 'In paragraph 2, "these fungal conduits" refers back to the mycorrhizal fungal networks linking trees and saplings.'
+              },
+              {
+                type: 'Prose Summary',
+                q: 'Which statement best summarizes the main ideas of the passage?',
+                options: [
+                  'Mycorrhizal fungi exchange soil nutrients for plant carbohydrates and facilitate resource and defense-signal transfer, though explanations should avoid humanizing plant behavior.',
+                  'Forest trees survive solely by trading defense chemicals with underground insects.',
+                  'Photosynthesis is unnecessary when saplings connect to mycorrhizal networks.',
+                  'Scientists have proven that trees consciously choose which neighbors to rescue.'
+                ],
+                answer: 0,
+                explanation: 'Option 0 captures the symbiotic nutrient exchange, carbon/defense signaling, and the scientific caution against anthropomorphism.'
+              }
+            ]
+          },
+          listening: {
+            items: [
+              {
+                id: 'conv-1',
+                kind: 'Campus Conversation (~50s)',
+                title: 'Student & Advisor: Lab Scheduling Conflict',
+                script:
+                  'Student: Hi Professor Lin, do you have a minute? My organic chemistry lab section conflicts with my linguistics seminar on Thursdays.\n' +
+                  'Advisor: Let’s check the registrar’s portal. Section B of orgo meets Tuesday afternoons, though there’s usually a waitlist.\n' +
+                  'Student: Right, I saw it was full. If I stay in Thursday’s lab, I’d have to miss the first half of linguistics every week.\n' +
+                  'Advisor: Missing half a seminar regularly will hurt your participation grade. Put yourself on the Tuesday waitlist today, and email the lab coordinator to explain the conflict—often a spot opens in the first week.',
+                questions: [
+                  {
+                    q: 'Why does the student visit the advisor?',
+                    options: [
+                      'To drop organic chemistry entirely',
+                      'To resolve a scheduling overlap between a lab and a seminar',
+                      'To request an extension on a linguistics paper'
+                    ],
+                    answer: 1,
+                    explanation: 'The student’s Thursday organic chemistry lab conflicts with a Thursday linguistics seminar.'
+                  },
+                  {
+                    q: 'What does the advisor warn about missing part of the linguistics seminar?',
+                    options: [
+                      'It will negatively affect the student’s participation grade.',
+                      'It will cancel the student’s lab enrollment.',
+                      'It requires paying a late schedule-change fee.'
+                    ],
+                    answer: 0,
+                    explanation: 'The advisor notes that regularly missing half a seminar will hurt the participation grade.'
+                  },
+                  {
+                    q: 'What two steps does the advisor recommend?',
+                    options: [
+                      'Take both courses next semester instead',
+                      'Join the Tuesday lab waitlist and email the lab coordinator',
+                      'Ask the linguistics professor to move the seminar online'
+                    ],
+                    answer: 1,
+                    explanation: 'The advisor suggests joining the Tuesday waitlist and emailing the lab coordinator about the conflict.'
+                  }
+                ]
+              },
+              {
+                id: 'lec-1',
+                kind: 'Mini-Lecture (~55s)',
+                title: 'Astronomy: Tidal Locking and the Moon',
+                script:
+                  'Today we’re looking at tidal locking—the reason we always see essentially the same hemisphere of the Moon from Earth. ' +
+                  'The Moon takes about twenty-seven point three days to complete one rotation on its axis, which is the exact same time it takes to complete one orbit around Earth. ' +
+                  'Early in their history, Earth’s gravity raised tidal bulges on the Moon, and friction from those bulges gradually slowed the Moon’s spin until its rotation matched its orbital period. ' +
+                  'Once locked, gravity exerts a restoring torque whenever the near side shifts slightly, keeping the same face oriented toward us.',
+                questions: [
+                  {
+                    q: 'Why does the Moon keep nearly the same face toward Earth?',
+                    options: [
+                      'Its rotation period matches its orbital period around Earth.',
+                      'It stops rotating whenever it passes Earth’s shadow.',
+                      'Earth’s magnetic field locks the lunar crust in place.'
+                    ],
+                    answer: 0,
+                    explanation: 'The lecture states that the Moon’s rotation period (~27.3 days) equals its orbital period around Earth.'
+                  },
+                  {
+                    q: 'How did tidal bulges affect the Moon over time?',
+                    options: [
+                      'They sped up the Moon’s rotation until it broke apart.',
+                      'They generated friction that slowed the Moon’s spin into synchronization.',
+                      'They pushed the Moon out of Earth’s orbit.'
+                    ],
+                    answer: 1,
+                    explanation: 'Friction from tidal bulges gradually slowed the Moon’s rotation until it synchronized with its orbit.'
+                  },
+                  {
+                    q: 'What happens if the Moon’s near side shifts slightly out of alignment?',
+                    options: [
+                      'Its orbit becomes circular immediately.',
+                      'Gravity creates a restoring torque that pulls alignment back.',
+                      'It begins rotating in the opposite direction.'
+                    ],
+                    answer: 1,
+                    explanation: 'The lecturer explains that gravity exerts a restoring torque that keeps the same face oriented toward Earth.'
+                  }
+                ]
+              }
+            ]
+          },
+          speaking: {
+            tasks: [
+              {
+                label: 'Task 1 · Independent',
+                prepSec: 15,
+                respSec: 45,
+                prompt: 'Do you agree or disagree that universities should limit smartphone use during lectures? Use specific reasons and examples.',
+                context: ''
+              },
+              {
+                label: 'Task 2 · Campus Integrated',
+                prepSec: 30,
+                respSec: 60,
+                prompt: 'The university plans to convert quiet study carrels into collaborative group tables. State the student’s opinion and explain the reasons given.',
+                context: 'Notice: Quiet carrels on Floor 3 will become group tables next term. Student view: Disagrees—group noise already fills the main floor, and quiet solo spaces are essential before exams.'
+              },
+              {
+                label: 'Task 3 · Academic Integrated',
+                prepSec: 30,
+                respSec: 60,
+                prompt: 'Using the concept of cognitive offloading and the professor’s note-taking example, explain how external tools affect memory.',
+                context: 'Concept: Cognitive offloading is using external aids to reduce working-memory load. Example: A student who photographs slides without summarizing often recalls less later than one who paraphrases key ideas.'
+              },
+              {
+                label: 'Task 4 · Academic Lecture',
+                prepSec: 20,
+                respSec: 60,
+                prompt: 'Summarize the main points of the lecture on how intertidal organisms cope with low tide.',
+                context: 'Lecture points: Barnacles close their shell plates tightly to retain moisture; mobile crabs shelter under wet seaweed or in tide pools until the tide returns.'
+              }
+            ],
+            notes: ['', '', '', ''],
+            audioDataUrls: ['', '', '', '']
+          },
+          writing: {
+            tasks: [
+              {
+                label: 'Task 1 · Academic Discussion',
+                minutes: 10,
+                prompt:
+                  'Your sociology professor asks: "Should introductory college courses emphasize broad foundational concepts or specialized practical skills right away? Why?"',
+                source:
+                  'Student A: Broad foundations help students connect ideas across disciplines later.\nStudent B: Early practical skills keep students motivated and prepare them for internships sooner.'
+              },
+              {
+                label: 'Task 2 · Integrated Writing',
+                minutes: 20,
+                prompt:
+                  'Summarize the points made in the lecture and explain how they challenge or support the reading passage on urban vertical farms.',
+                source:
+                  'Reading Passage: Vertical indoor farms promise year-round crops near cities with minimal water recycling.\nLecture Summary: High electricity costs for artificial lighting and pollination challenges currently limit profitability to fast-growing leafy greens.'
+              }
+            ],
+            drafts: ['', '']
+          }
+        }
+      ];
+    }
+
+    // ==================== APPLICATION STATE ====================
+    const state = {
+      exams: [],
+      activeExamId: null,
+      settings: {
+        apiKey: '',
+        dailyLimit: 100
+      },
+      usage: {
+        date: TODAY_STR,
+        requests: 0,
+        tokens: 0
+      },
+      calYear: 2026,
+      calMonth: 11, // December (0-indexed)
+      selectedDateFilter: null,
+      activeSpeakingTask: 0,
+      activeWritingTask: 0,
+      sectionTimers: {},
+      speakingInterval: null,
+      mediaRecorder: null,
+      recordedChunks: [],
+      currentUtterance: null,
+      currentAudioEl: null
+    };
+
+    // ==================== INITIALIZATION ====================
+    function initApp() {
+      loadSettingsAndUsage();
+      loadExams();
+      renderHeaderStats();
+      renderCalendar();
+      renderExamList();
+      renderHub();
+    }
+
+    function loadSettingsAndUsage() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+        if (typeof s.apiKey === 'string') state.settings.apiKey = s.apiKey;
+        if (typeof s.dailyLimit === 'number' && s.dailyLimit > 0) state.settings.dailyLimit = s.dailyLimit;
+      } catch (_) {}
+
+      try {
+        const u = JSON.parse(localStorage.getItem(STORAGE_KEYS.USAGE) || '{}');
+        if (u.date === TODAY_STR) {
+          state.usage = {
+            date: TODAY_STR,
+            requests: Number(u.requests) || 0,
+            tokens: Number(u.tokens) || 0
+          };
+        } else {
+          state.usage = { date: TODAY_STR, requests: 0, tokens: 0 };
+          saveUsage();
+        }
+      } catch (_) {}
+    }
+
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+    }
+
+    function saveUsage() {
+      localStorage.setItem(STORAGE_KEYS.USAGE, JSON.stringify(state.usage));
+    }
+
+    function loadExams() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.EXAMS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.exams = parsed;
+          }
+        }
+      } catch (_) {}
+
+      if (state.exams.length === 0) {
+        state.exams = buildInitialExamSet();
+        persistExams();
+      }
+
+      const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_ID);
+      state.activeExamId = state.exams.some(e => e.id === savedActive)
+        ? savedActive
+        : state.exams[0].id;
+    }
+
+    function persistExams() {
+      localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(state.exams));
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, state.activeExamId);
+    }
+
+    function getActiveExam() {
+      return state.exams.find(e => e.id === state.activeExamId) || state.exams[0];
+    }
+
+    // ==================== HEADER & USAGE TRACKER ====================
+    function renderHeaderStats() {
+      const { requests, tokens } = state.usage;
+      const limit = state.settings.dailyLimit || 100;
+      document.getElementById('hdr-req-count').textContent = `${requests}/${limit}`;
+      document.getElementById('hdr-tok-count').textContent = tokens.toLocaleString();
+
+      const dot = document.getElementById('hdr-api-dot');
+      const label = document.getElementById('hdr-api-label');
+      if (state.settings.apiKey) {
+        dot.className = 'status-dot';
+        label.textContent = 'Gemini Connected';
+      } else {
+        dot.className = 'status-dot warn';
+        label.textContent = 'Fallback Ready';
+      }
+    }
+
+    function recordApiUsage(promptTokens = 0, candidateTokens = 0) {
+      if (state.usage.date !== TODAY_STR) {
+        state.usage = { date: TODAY_STR, requests: 0, tokens: 0 };
+      }
+      state.usage.requests += 1;
+      const total = Number(promptTokens || 0) + Number(candidateTokens || 0);
+      state.usage.tokens += total > 0 ? total : 250;
+      saveUsage();
+      renderHeaderStats();
+    }
+
+    function openApiModal() {
+      document.getElementById('input-api-key').value = state.settings.apiKey;
+      document.getElementById('input-daily-limit').value = state.settings.dailyLimit;
+      const rem = Math.max(0, state.settings.dailyLimit - state.usage.requests);
+      document.getElementById('modal-req-stat').textContent = `${state.usage.requests} / ${state.settings.dailyLimit}`;
+      document.getElementById('modal-req-rem').textContent = String(rem);
+      document.getElementById('modal-tok-stat').textContent = state.usage.tokens.toLocaleString();
+      document.getElementById('api-modal').classList.add('open');
+    }
+
+    function closeApiModal() {
+      document.getElementById('api-modal').classList.remove('open');
+    }
+
+    function saveApiSettings() {
+      const key = document.getElementById('input-api-key').value.trim();
+      const lim = parseInt(document.getElementById('input-daily-limit').value, 10);
+      state.settings.apiKey = key;
+      state.settings.dailyLimit = Number.isFinite(lim) && lim > 0 ? lim : 100;
+      saveSettings();
+      renderHeaderStats();
+      closeApiModal();
+      showToast('API settings saved.');
+    }
+
+    function resetTodayUsage() {
+      state.usage = { date: TODAY_STR, requests: 0, tokens: 0 };
+      saveUsage();
+      renderHeaderStats();
+      openApiModal();
+      showToast('Today’s API counter reset.');
+    }
+
+    // ==================== CALENDAR & SAVED EXAMS ====================
+    function renderCalendar() {
+      const grid = document.getElementById('cal-grid');
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      document.getElementById('cal-month-label').textContent = `${monthNames[state.calMonth]} ${state.calYear}`;
+
+      const completedDates = new Set(
+        state.exams
+          .filter(ex => Object.keys(ex.completedSections || {}).length > 0)
+          .map(ex => ex.date)
+      );
+
+      const dows = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+      const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
+      const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(state.calYear, state.calMonth, 0).getDate();
+
+      for (let i = firstDay - 1; i >= 0; i--) {
+        const dayNum = prevMonthDays - i;
+        html += `<div class="cal-day">${dayNum}</div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const mStr = String(state.calMonth + 1).padStart(2, '0');
+        const dStr = String(day).padStart(2, '0');
+        const isoDate = `${state.calYear}-${mStr}-${dStr}`;
+
+        const classes = ['cal-day', 'current-month'];
+        if (isoDate === TODAY_STR) classes.push('today');
+        if (state.selectedDateFilter === isoDate) classes.push('selected');
+        if (completedDates.has(isoDate)) classes.push('done');
+
+        html += `<div class="${classes.join(' ')}" onclick="selectCalendarDate('${isoDate}')">${day}</div>`;
+      }
+
+      grid.innerHTML = html;
+    }
+
+    function changeMonth(delta) {
+      state.calMonth += delta;
+      if (state.calMonth < 0) {
+        state.calMonth = 11;
+        state.calYear -= 1;
+      } else if (state.calMonth > 11) {
+        state.calMonth = 0;
+        state.calYear += 1;
+      }
+      renderCalendar();
+    }
+
+    function jumpToday() {
+      state.calYear = 2026;
+      state.calMonth = 11;
+      state.selectedDateFilter = TODAY_STR;
+      renderCalendar();
+      renderExamList();
+    }
+
+    function selectCalendarDate(isoDate) {
+      state.selectedDateFilter = state.selectedDateFilter === isoDate ? null : isoDate;
+      renderCalendar();
+      renderExamList();
+    }
+
+    function clearDateFilter() {
+      state.selectedDateFilter = null;
+      renderCalendar();
+      renderExamList();
+    }
+
+    function renderExamList() {
+      const listEl = document.getElementById('exam-list');
+      const filtered = state.selectedDateFilter
+        ? state.exams.filter(e => e.date === state.selectedDateFilter)
+        : state.exams;
+
+      document.getElementById('saved-count').textContent = String(state.exams.length);
+      document.getElementById('filter-badge').textContent = state.selectedDateFilter
+        ? `Filter: ${state.selectedDateFilter}`
+        : '';
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="font-size: 12px; color: var(--muted); padding: 8px;">No exams on this date.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(ex => {
+        const doneCount = Object.keys(ex.completedSections || {}).length;
+        const isActive = ex.id === state.activeExamId;
+        return `
+          <div class="exam-item ${isActive ? 'active' : ''}" onclick="selectExam('${ex.id}')">
+            <div class="exam-item-top">
+              <span>${escapeHtml(ex.title)}</span>
+            </div>
+            <div class="exam-item-date">${ex.date}</div>
+            <div class="exam-item-meta">
+              <span>${doneCount}/4 sections done</span>
+              <span>${ex.scores?.reading !== undefined ? 'R: ' + ex.scores.reading + '/10' : 'Ready'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectExam(examId) {
+      stopAudioPlayback();
+      state.activeExamId = examId;
+      persistExams();
+      renderExamList();
+      renderHub();
+      goHome();
+      showToast('Loaded saved exam.');
+    }
+
+    function resetActiveExamAnswers() {
+      const ex = getActiveExam();
+      ex.completedSections = {};
+      ex.scores = {};
+      ex.speaking.notes = ['', '', '', ''];
+      ex.speaking.audioDataUrls = ['', '', '', ''];
+      ex.writing.drafts = ['', ''];
+      persistExams();
+      renderCalendar();
+      renderExamList();
+      renderHub();
+      showToast('Exam reset for a fresh retake.');
+    }
+
+    // ==================== NEW EXAM GENERATION (+ NEW EXAM) ====================
+    async function createNewExam() {
+      const btn = document.getElementById('btn-new-exam');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+
+      const targetDate = state.selectedDateFilter || TODAY_STR;
+      const nextNum = state.exams.length + 1;
+      let newExam;
+
+      if (state.settings.apiKey) {
+        try {
+          newExam = await generateExamViaGemini(targetDate, nextNum);
+          showToast('Generated new TOEFL exam via Gemini API.');
+        } catch (err) {
+          console.warn('Gemini exam generation fallback:', err);
+          newExam = buildFallbackExamVariant(targetDate, nextNum);
+          showToast('API unavailable—created local practice exam set.');
+        }
+      } else {
+        newExam = buildFallbackExamVariant(targetDate, nextNum);
+        showToast('Created new practice exam set (fallback mode).');
+      }
+
+      state.exams.unshift(newExam);
+      state.activeExamId = newExam.id;
+      persistExams();
+      renderCalendar();
+      renderExamList();
+      renderHub();
+      goHome();
+
+      btn.disabled = false;
+      btn.textContent = '+ New Exam';
+    }
+
+    async function generateExamViaGemini(dateStr, num) {
+      const prompt = `Create a compact TOEFL iBT practice exam in JSON with:
+1. "title": short title string
+2. "reading": {"title": string, "passage": [para1, para2, para3], "questions": 10 items each with {"type": string, "q": string, "options": [opt0, opt1, opt2, opt3], "answer": 0..3, "explanation": string}}
+3. "listening": {"items": [
+     {"id": "conv", "kind": "Campus Conversation (~50s)", "title": string, "script": string (~110 words), "questions": 3 items {"q": string, "options": [a,b,c], "answer": 0..2, "explanation": string}},
+     {"id": "lec", "kind": "Mini-Lecture (~55s)", "title": string, "script": string (~120 words), "questions": 3 items {"q": string, "options": [a,b,c], "answer": 0..2, "explanation": string}}
+   ]}
+4. "speaking": {"tasks": 4 items {"label": string, "prepSec": number, "respSec": number, "prompt": string, "context": string}}
+5. "writing": {"tasks": 2 items {"label": string, "minutes": number, "prompt": string, "source": string}}
+Return ONLY valid JSON.`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.settings.apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const usage = data.usageMetadata || {};
+      recordApiUsage(usage.promptTokenCount, usage.candidatesTokenCount);
+
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const parsed = JSON.parse(rawText);
+
+      const base = buildFallbackExamVariant(dateStr, num);
+      return {
+        ...base,
+        title: parsed.title || `Exam #${num} — Gemini Set`,
+        reading: Array.isArray(parsed.reading?.questions) && parsed.reading.questions.length === 10
+          ? parsed.reading
+          : base.reading,
+        listening: Array.isArray(parsed.listening?.items) && parsed.listening.items.length === 2
+          ? parsed.listening
+          : base.listening,
+        speaking: {
+          ...base.speaking,
+          tasks: Array.isArray(parsed.speaking?.tasks) && parsed.speaking.tasks.length === 4
+            ? parsed.speaking.tasks
+            : base.speaking.tasks
+        },
+        writing: {
+          ...base.writing,
+          tasks: Array.isArray(parsed.writing?.tasks) && parsed.writing.tasks.length === 2
+            ? parsed.writing.tasks
+            : base.writing.tasks
+        }
+      };
+    }
+
+    function buildFallbackExamVariant(dateStr, num) {
+      const base = buildInitialExamSet()[0];
+      const topics = [
+        {
+          title: 'Bioluminescence in Deep-Sea Organisms',
+          passage: [
+            'In the ocean’s bathypelagic and abyssal zones, sunlight rarely penetrates, leaving marine life in perpetual dimness or near-total darkness. Despite the absence of solar light, a wide range of organisms—from comb jellies and lanternfish to deep-sea anglerfish—produce their own light through a biochemical reaction known as bioluminescence.',
+            'Typically, bioluminescence involves an enzyme called luciferase acting on a light-emitting molecule termed luciferin in the presence of oxygen. Because the reaction releases minimal heat, marine species can generate light efficiently without wasting metabolic energy or warming surrounding tissues.',
+            'Bioluminescent displays serve distinct ecological purposes. Some predators use glowing lures to draw prey closer, whereas other species emit flashes to startle approaching hunters or counter-illuminate their silhouettes against faint downwelling light from above.'
+          ]
+        },
+        {
+          title: 'Urban Heat Islands and Permeable Surfaces',
+          passage: [
+            'Cities frequently record air temperatures several degrees higher than surrounding rural areas, a phenomenon termed the urban heat island effect. Dense clusters of dark asphalt roofs, paved roads, and concrete walls absorb solar radiation during the day and release stored heat slowly after sunset.',
+            'Sparse vegetation compounds this warming effect. In natural landscapes, transpiration from leaves cools the surrounding air as water evaporates, whereas extensive pavement limits moisture retention and increases sensible heat flux.',
+            'Urban planners increasingly deploy cool roofs, street trees, and permeable pavements to moderate peak summer temperatures. While these interventions reduce cooling energy demand in buildings, their overall effectiveness depends on local climate conditions, wind patterns, and maintenance.'
+          ]
+        }
+      ];
+
+      const chosen = topics[num % topics.length];
+      const cloned = JSON.parse(JSON.stringify(base));
+      cloned.id = `exam-${dateStr}-${num}-${Date.now()}`;
+      cloned.date = dateStr;
+      cloned.title = `Exam #${num} — ${chosen.title}`;
+      cloned.createdAt = new Date().toISOString();
+      cloned.completedSections = {};
+      cloned.scores = {};
+      cloned.reading.title = chosen.title;
+      cloned.reading.passage = chosen.passage;
+      cloned.reading.questions[0].q = `According to paragraph 1, what is true about sunlight in the deep-sea zones mentioned?`;
+      cloned.reading.questions[0].options = [
+        'It penetrates brightly to the ocean floor.',
+        'It is scarce or largely absent.',
+        'It powers bioluminescence directly without chemistry.',
+        'It warms abyssal water more than surface water.'
+      ];
+      cloned.reading.questions[0].answer = 1;
+      cloned.reading.questions[0].explanation = 'Paragraph 1 notes that sunlight rarely penetrates deep-sea zones, leaving perpetual dimness or near-total darkness.';
+      cloned.speaking.notes = ['', '', '', ''];
+      cloned.speaking.audioDataUrls = ['', '', '', ''];
+      cloned.writing.drafts = ['', ''];
+      return cloned;
+    }
+
+    // ==================== NAVIGATION & HUB ====================
+    function goHome() {
+      stopAudioPlayback();
+      const layout = document.getElementById('main-layout');
+      if (layout) layout.classList.remove('exam-focus-mode');
+      ['view-hub', 'view-reading', 'view-listening', 'view-speaking', 'view-writing'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== 'view-hub');
+      });
+      renderHub();
+    }
+
+    function openSection(sec) {
+      stopAudioPlayback();
+      const layout = document.getElementById('main-layout');
+      if (layout) layout.classList.add('exam-focus-mode');
+      ['view-hub', 'view-reading', 'view-listening', 'view-speaking', 'view-writing'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== `view-${sec}`);
+      });
+
+      if (sec === 'reading') renderReading();
+      if (sec === 'listening') renderListening();
+      if (sec === 'speaking') renderSpeaking();
+      if (sec === 'writing') renderWriting();
+    }
+
+    function renderHub() {
+      const ex = getActiveExam();
+      document.getElementById('active-exam-title').textContent = ex.title;
+      document.getElementById('active-exam-date').textContent = ex.date;
+
+      const done = ex.completedSections || {};
+      const doneCount = Object.keys(done).length;
+      document.getElementById('active-exam-progress').textContent = `${doneCount}/4 sections completed`;
+
+      setSectionBadge('badge-reading', done.reading, '10 Qs');
+      setSectionBadge('badge-listening', done.listening, '2 Audios · 6 Qs');
+      setSectionBadge('badge-speaking', done.speaking, '4 Tasks');
+      setSectionBadge('badge-writing', done.writing, '2 Tasks');
+    }
+
+    function setSectionBadge(elId, isDone, defaultText) {
+      const el = document.getElementById(elId);
+      if (isDone) {
+        el.textContent = 'Completed';
+        el.className = 'badge done';
+      } else {
+        el.textContent = defaultText;
+        el.className = 'badge';
+      }
+    }
+
+    // ==================== READING (10 QUESTIONS) ====================
+    function renderReading() {
+      const ex = getActiveExam();
+      const r = ex.reading;
+
+      document.getElementById('reading-title').textContent = r.title;
+      document.getElementById('reading-passage').innerHTML = r.passage
+        .map(p => `<p>${escapeHtml(p)}</p>`)
+        .join('');
+
+      const qContainer = document.getElementById('reading-questions');
+      qContainer.innerHTML = r.questions.map((item, idx) => `
+        <div class="q-card" id="rq-card-${idx}">
+          <div class="q-meta">Question ${idx + 1} of 10 · ${escapeHtml(item.type || 'TOEFL Question')}</div>
+          <div class="q-title">${escapeHtml(item.q)}</div>
+          ${item.options.map((opt, oIdx) => `
+            <label class="option-label" id="rq-lbl-${idx}-${oIdx}">
+              <input type="radio" name="rq_${idx}" value="${oIdx}" />
+              <span>${String.fromCharCode(65 + oIdx)}. ${escapeHtml(opt)}</span>
+            </label>
+          `).join('')}
+          <div class="explanation-box hidden" id="rq-exp-${idx}"></div>
+        </div>
+      `).join('');
+
+      document.getElementById('reading-result').classList.add('hidden');
+      startCountdown('timer-reading', 18 * 60);
+    }
+
+    function gradeReading() {
+      const ex = getActiveExam();
+      const qs = ex.reading.questions;
+      let correct = 0;
+
+      qs.forEach((item, idx) => {
+        const chosenEl = document.querySelector(`input[name="rq_${idx}"]:checked`);
+        const chosen = chosenEl ? parseInt(chosenEl.value, 10) : -1;
+        if (chosen === item.answer) correct += 1;
+
+        item.options.forEach((_, oIdx) => {
+          const lbl = document.getElementById(`rq-lbl-${idx}-${oIdx}`);
+          lbl.classList.remove('correct-opt', 'wrong-opt');
+          if (oIdx === item.answer) lbl.classList.add('correct-opt');
+          else if (oIdx === chosen) lbl.classList.add('wrong-opt');
+        });
+
+        const expBox = document.getElementById(`rq-exp-${idx}`);
+        expBox.innerHTML = `<strong>${chosen === item.answer ? 'Correct' : 'Incorrect'}:</strong> ${escapeHtml(item.explanation)}`;
+        expBox.classList.remove('hidden');
+      });
+
+      ex.completedSections.reading = true;
+      ex.scores.reading = correct;
+      persistExams();
+      renderCalendar();
+      renderExamList();
+
+      const scaled = Math.round((correct / qs.length) * 30);
+      const resEl = document.getElementById('reading-result');
+      resEl.innerHTML = `
+        <div class="score-highlight">Reading Score: ${correct} / 10 (Est. ${scaled}/30)</div>
+        <p style="font-size: 13.5px; color: var(--muted);">Answers and explanations are highlighted above and saved to this exam.</p>
+        <div class="completion-footer">
+          <button onclick="renderReading()">Retry Reading</button>
+          <button class="primary" onclick="goHome()">Back to Home</button>
+        </div>
+      `;
+      resEl.classList.remove('hidden');
+      resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // ==================== LISTENING (2 SHORT AUDIOS · 6 QUESTIONS) ====================
+    function renderListening() {
+      const ex = getActiveExam();
+      const items = ex.listening.items;
+      const container = document.getElementById('listening-items');
+
+      let html = '';
+      let globalQIndex = 0;
+
+      items.forEach((audioItem, aIdx) => {
+        html += `
+          <div class="audio-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div>
+                <div class="q-meta">Audio ${aIdx + 1} of 2 · ${escapeHtml(audioItem.kind)}</div>
+                <h3 style="font-size: 16px;">${escapeHtml(audioItem.title)}</h3>
+              </div>
+              <span class="badge" id="tts-engine-badge-${aIdx}">Web Speech / Gemini TTS</span>
+            </div>
+
+            <div class="audio-controls">
+              <button class="primary" onclick="playListeningAudio(${aIdx})">▶ Play Audio</button>
+              <button onclick="stopAudioPlayback()">■ Stop</button>
+              <button onclick="toggleTranscript(${aIdx})">Toggle Transcript</button>
+              <button onclick="synthesizeWithGeminiTTS(${aIdx})" title="Synthesize with Gemini TTS if API key is set">Synthesize (Gemini TTS)</button>
+            </div>
+
+            <div class="transcript-box hidden" id="transcript-${aIdx}">${escapeHtml(audioItem.script)}</div>
+          </div>
+        `;
+
+        audioItem.questions.forEach((qItem, qIdx) => {
+          const flatIdx = globalQIndex++;
+          html += `
+            <div class="q-card">
+              <div class="q-meta">Audio ${aIdx + 1} · Question ${qIdx + 1} (Q${flatIdx + 1} of 6)</div>
+              <div class="q-title">${escapeHtml(qItem.q)}</div>
+              ${qItem.options.map((opt, oIdx) => `
+                <label class="option-label" id="lq-lbl-${flatIdx}-${oIdx}">
+                  <input type="radio" name="lq_${flatIdx}" value="${oIdx}" />
+                  <span>${String.fromCharCode(65 + oIdx)}. ${escapeHtml(opt)}</span>
+                </label>
+              `).join('')}
+              <div class="explanation-box hidden" id="lq-exp-${flatIdx}"></div>
+            </div>
+          `;
+        });
+      });
+
+      container.innerHTML = html;
+      document.getElementById('listening-result').classList.add('hidden');
+      startCountdown('timer-listening', 10 * 60);
+    }
+
+    function toggleTranscript(aIdx) {
+      document.getElementById(`transcript-${aIdx}`).classList.toggle('hidden');
+    }
+
+    function stopAudioPlayback() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (state.currentAudioEl) {
+        state.currentAudioEl.pause();
+        state.currentAudioEl.currentTime = 0;
+        state.currentAudioEl = null;
+      }
+    }
+
+    function playListeningAudio(aIdx) {
+      stopAudioPlayback();
+      const ex = getActiveExam();
+      const item = ex.listening.items[aIdx];
+
+      if (item.geminiAudioDataUrl) {
+        const audio = new Audio(item.geminiAudioDataUrl);
+        state.currentAudioEl = audio;
+        audio.play().catch(() => playWithSpeechSynthesis(item.script, aIdx));
+        return;
+      }
+
+      playWithSpeechSynthesis(item.script, aIdx);
+    }
+
+    function playWithSpeechSynthesis(script, aIdx) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech synthesis not supported; open Transcript to read.');
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(script);
+      utter.lang = 'en-US';
+      utter.rate = 0.98;
+      state.currentUtterance = utter;
+      document.getElementById(`tts-engine-badge-${aIdx}`).textContent = 'Browser Voice (Fallback)';
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function synthesizeWithGeminiTTS(aIdx) {
+      const ex = getActiveExam();
+      const item = ex.listening.items[aIdx];
+      if (!state.settings.apiKey) {
+        showToast('Add a Gemini API key first; playing with Browser Voice.');
+        playWithSpeechSynthesis(item.script, aIdx);
+        return;
+      }
+
+      try {
+        showToast('Requesting Gemini TTS audio...');
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(state.settings.apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Read this TOEFL listening passage clearly at a natural academic pace: ${item.script}` }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Puck' } }
+              }
+            }
+          })
+        });
+
+        if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+        const data = await res.json();
+        const usage = data.usageMetadata || {};
+        recordApiUsage(usage.promptTokenCount, usage.candidatesTokenCount);
+
+        const part = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (!part?.data) throw new Error('No audio inlineData');
+
+        const mime = part.mimeType || 'audio/L16;rate=24000';
+        const rateMatch = mime.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const wavUrl = pcmBase64ToWavDataUrl(part.data, sampleRate);
+
+        item.geminiAudioDataUrl = wavUrl;
+        persistExams();
+        document.getElementById(`tts-engine-badge-${aIdx}`).textContent = 'Gemini TTS (Cached)';
+        playListeningAudio(aIdx);
+      } catch (err) {
+        console.warn('Gemini TTS fallback:', err);
+        showToast('Gemini TTS unavailable; using Browser Voice fallback.');
+        playWithSpeechSynthesis(item.script, aIdx);
+      }
+    }
+
+    function pcmBase64ToWavDataUrl(base64, sampleRate) {
+      const binary = atob(base64);
+      const pcmLen = binary.length;
+      const buffer = new ArrayBuffer(44 + pcmLen);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + pcmLen, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, pcmLen, true);
+
+      for (let i = 0; i < pcmLen; i++) {
+        view.setUint8(44 + i, binary.charCodeAt(i));
+      }
+
+      let outBin = '';
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.length; i++) outBin += String.fromCharCode(bytes[i]);
+      return `data:audio/wav;base64,${btoa(outBin)}`;
+    }
+
+    function gradeListening() {
+      stopAudioPlayback();
+      const ex = getActiveExam();
+      const allQs = ex.listening.items.flatMap(it => it.questions);
+      let correct = 0;
+
+      allQs.forEach((qItem, flatIdx) => {
+        const chosenEl = document.querySelector(`input[name="lq_${flatIdx}"]:checked`);
+        const chosen = chosenEl ? parseInt(chosenEl.value, 10) : -1;
+        if (chosen === qItem.answer) correct += 1;
+
+        qItem.options.forEach((_, oIdx) => {
+          const lbl = document.getElementById(`lq-lbl-${flatIdx}-${oIdx}`);
+          lbl.classList.remove('correct-opt', 'wrong-opt');
+          if (oIdx === qItem.answer) lbl.classList.add('correct-opt');
+          else if (oIdx === chosen) lbl.classList.add('wrong-opt');
+        });
+
+        const expBox = document.getElementById(`lq-exp-${flatIdx}`);
+        expBox.innerHTML = `<strong>${chosen === qItem.answer ? 'Correct' : 'Incorrect'}:</strong> ${escapeHtml(qItem.explanation)}`;
+        expBox.classList.remove('hidden');
+      });
+
+      ex.completedSections.listening = true;
+      ex.scores.listening = correct;
+      persistExams();
+      renderCalendar();
+      renderExamList();
+
+      const scaled = Math.round((correct / allQs.length) * 30);
+      const resEl = document.getElementById('listening-result');
+      resEl.innerHTML = `
+        <div class="score-highlight">Listening Score: ${correct} / 6 (Est. ${scaled}/30)</div>
+        <p style="font-size: 13.5px; color: var(--muted);">Explanations shown above and saved to your exam history.</p>
+        <div class="completion-footer">
+          <button onclick="renderListening()">Retry Listening</button>
+          <button class="primary" onclick="goHome()">Back to Home</button>
+        </div>
+      `;
+      resEl.classList.remove('hidden');
+      resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // ==================== SPEAKING (4 TASKS + MIC + AI GRADING) ====================
+    function renderSpeaking() {
+      const ex = getActiveExam();
+      const tabsEl = document.getElementById('speaking-task-tabs');
+      tabsEl.innerHTML = ex.speaking.tasks.map((t, idx) => `
+        <button class="${idx === state.activeSpeakingTask ? 'primary' : ''}" onclick="switchSpeakingTask(${idx})">
+          Task ${idx + 1}
+        </button>
+      `).join('');
+
+      const task = ex.speaking.tasks[state.activeSpeakingTask];
+      document.getElementById('speaking-task-type').textContent = task.label;
+      document.getElementById('speaking-prompt').textContent = task.prompt;
+
+      const ctxBox = document.getElementById('speaking-context-box');
+      if (task.context) {
+        ctxBox.textContent = task.context;
+        ctxBox.classList.remove('hidden');
+      } else {
+        ctxBox.classList.add('hidden');
+      }
+
+      document.getElementById('speaking-notes').value = ex.speaking.notes[state.activeSpeakingTask] || '';
+      document.getElementById('speaking-clock').textContent = `Prep: ${formatSec(task.prepSec)}`;
+
+      const pb = document.getElementById('speaking-playback');
+      const savedAudio = ex.speaking.audioDataUrls[state.activeSpeakingTask];
+      if (savedAudio) {
+        pb.src = savedAudio;
+        pb.classList.remove('hidden');
+      } else {
+        pb.classList.add('hidden');
+      }
+
+      document.getElementById('speaking-result').classList.add('hidden');
+    }
+
+    function switchSpeakingTask(idx) {
+      saveSpeakingNotes(true);
+      state.activeSpeakingTask = idx;
+      clearInterval(state.speakingInterval);
+      renderSpeaking();
+    }
+
+    function startSpeakingPrep() {
+      clearInterval(state.speakingInterval);
+      const task = getActiveExam().speaking.tasks[state.activeSpeakingTask];
+      let rem = task.prepSec;
+      const clockEl = document.getElementById('speaking-clock');
+      clockEl.textContent = `Prep: ${formatSec(rem)}`;
+
+      state.speakingInterval = setInterval(() => {
+        rem -= 1;
+        clockEl.textContent = `Prep: ${formatSec(Math.max(0, rem))}`;
+        if (rem <= 0) {
+          clearInterval(state.speakingInterval);
+          startSpeakingResponse();
+        }
+      }, 1000);
+    }
+
+    function startSpeakingResponse() {
+      clearInterval(state.speakingInterval);
+      const task = getActiveExam().speaking.tasks[state.activeSpeakingTask];
+      let rem = task.respSec;
+      const clockEl = document.getElementById('speaking-clock');
+      clockEl.textContent = `Speak: ${formatSec(rem)}`;
+
+      state.speakingInterval = setInterval(() => {
+        rem -= 1;
+        clockEl.textContent = `Speak: ${formatSec(Math.max(0, rem))}`;
+        if (rem <= 0) {
+          clearInterval(state.speakingInterval);
+          showToast('Speaking time finished.');
+        }
+      }, 1000);
+    }
+
+    async function startMicRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Microphone recording is not available in this browser.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.recordedChunks = [];
+        state.mediaRecorder = new MediaRecorder(stream);
+        state.mediaRecorder.ondataavailable = e => {
+          if (e.data.size > 0) state.recordedChunks.push(e.data);
+        };
+        state.mediaRecorder.onstop = () => {
+          const blob = new Blob(state.recordedChunks, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const ex = getActiveExam();
+            ex.speaking.audioDataUrls[state.activeSpeakingTask] = reader.result;
+            persistExams();
+            const pb = document.getElementById('speaking-playback');
+            pb.src = reader.result;
+            pb.classList.remove('hidden');
+          };
+          reader.readAsDataURL(blob);
+          stream.getTracks().forEach(tr => tr.stop());
+        };
+        state.mediaRecorder.start();
+        document.getElementById('btn-rec-start').disabled = true;
+        document.getElementById('btn-rec-stop').disabled = false;
+        showToast('Recording microphone...');
+      } catch (err) {
+        showToast('Microphone permission denied or unavailable.');
+      }
+    }
+
+    function stopMicRecording() {
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+        state.mediaRecorder.stop();
+      }
+      document.getElementById('btn-rec-start').disabled = false;
+      document.getElementById('btn-rec-stop').disabled = true;
+      showToast('Recording saved.');
+    }
+
+    function saveSpeakingNotes(silent = false) {
+      const ex = getActiveExam();
+      ex.speaking.notes[state.activeSpeakingTask] = document.getElementById('speaking-notes').value;
+      ex.completedSections.speaking = true;
+      persistExams();
+      renderCalendar();
+      renderExamList();
+      if (!silent) showToast('Speaking notes saved.');
+    }
+
+    async function gradeSpeakingTask() {
+      saveSpeakingNotes(true);
+      const ex = getActiveExam();
+      const task = ex.speaking.tasks[state.activeSpeakingTask];
+      const notes = document.getElementById('speaking-notes').value.trim();
+      const resEl = document.getElementById('speaking-result');
+
+      if (!state.settings.apiKey) {
+        resEl.innerHTML = `
+          <div class="score-highlight">Self-Check Rubric (Offline / Fallback)</div>
+          <p style="font-size: 13.5px; color: var(--muted);">Add a Gemini API key in the top bar for automated TOEFL speaking feedback. Check: clear thesis/main idea, 2 supporting points, and smooth transitions within ${task.respSec}s.</p>
+          <div class="completion-footer">
+            <button onclick="renderSpeaking()">Try Again</button>
+            <button class="primary" onclick="goHome()">Back to Home</button>
+          </div>
+        `;
+        resEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!notes) {
+        showToast('Enter notes or a transcript of your response for AI grading.');
+        return;
+      }
+
+      try {
+        showToast('Evaluating speaking response with Gemini...');
+        const prompt = `Evaluate this TOEFL Speaking response on a 0-30 scale.
+Task: ${task.label}
+Prompt: ${task.prompt}
+Context: ${task.context || 'N/A'}
+Response/Notes: ${notes}
+Respond concisely with: Score (/30), Strengths, and 2 Concrete Improvements.`;
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.settings.apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const usage = data.usageMetadata || {};
+        recordApiUsage(usage.promptTokenCount, usage.candidatesTokenCount);
+        const feedback = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No feedback returned.';
+
+        resEl.innerHTML = `
+          <div class="score-highlight">Gemini Speaking Evaluation</div>
+          <div style="white-space: pre-line; font-size: 13.5px;">${escapeHtml(feedback)}</div>
+          <div class="completion-footer">
+            <button onclick="renderSpeaking()">Practice Again</button>
+            <button class="primary" onclick="goHome()">Back to Home</button>
+          </div>
+        `;
+        resEl.classList.remove('hidden');
+      } catch (err) {
+        showToast('Could not reach Gemini for speaking grading.');
+      }
+    }
+
+    // ==================== WRITING (2 TASKS + COUNTER + AI GRADING) ====================
+    function renderWriting() {
+      const ex = getActiveExam();
+      const tabsEl = document.getElementById('writing-task-tabs');
+      tabsEl.innerHTML = ex.writing.tasks.map((t, idx) => `
+        <button class="${idx === state.activeWritingTask ? 'primary' : ''}" onclick="switchWritingTask(${idx})">
+          Task ${idx + 1}
+        </button>
+      `).join('');
+
+      const task = ex.writing.tasks[state.activeWritingTask];
+      document.getElementById('writing-task-label').textContent = task.label;
+      document.getElementById('writing-prompt').textContent = task.prompt;
+
+      const srcBox = document.getElementById('writing-source-box');
+      if (task.source) {
+        srcBox.textContent = task.source;
+        srcBox.classList.remove('hidden');
+      } else {
+        srcBox.classList.add('hidden');
+      }
+
+      document.getElementById('writing-essay').value = ex.writing.drafts[state.activeWritingTask] || '';
+      updateWritingCount();
+      document.getElementById('writing-result').classList.add('hidden');
+      startCountdown('timer-writing', (task.minutes || 15) * 60);
+    }
+
+    function switchWritingTask(idx) {
+      saveWritingDraft(true);
+      state.activeWritingTask = idx;
+      renderWriting();
+    }
+
+    function updateWritingCount() {
+      const txt = document.getElementById('writing-essay').value.trim();
+      const words = txt ? txt.split(/\s+/).length : 0;
+      document.getElementById('writing-word-count').textContent = `${words} word${words === 1 ? '' : 's'}`;
+    }
+
+    function saveWritingDraft(silent = false) {
+      const ex = getActiveExam();
+      ex.writing.drafts[state.activeWritingTask] = document.getElementById('writing-essay').value;
+      ex.completedSections.writing = true;
+      persistExams();
+      renderCalendar();
+      renderExamList();
+      if (!silent) showToast('Writing draft saved.');
+    }
+
+    async function gradeWritingTask() {
+      saveWritingDraft(true);
+      const ex = getActiveExam();
+      const task = ex.writing.tasks[state.activeWritingTask];
+      const essay = document.getElementById('writing-essay').value.trim();
+      const resEl = document.getElementById('writing-result');
+
+      if (!essay) {
+        showToast('Write a response before grading.');
+        return;
+      }
+
+      if (!state.settings.apiKey) {
+        const wc = essay.split(/\s+/).length;
+        resEl.innerHTML = `
+          <div class="score-highlight">Draft Saved (${wc} words · Offline Mode)</div>
+          <p style="font-size: 13.5px; color: var(--muted);">Add a Gemini API key in the top bar for automated TOEFL scoring and grammar feedback.</p>
+          <div class="completion-footer">
+            <button onclick="goHome()">Back to Home</button>
+          </div>
+        `;
+        resEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        showToast('Grading essay with Gemini...');
+        const prompt = `Grade this TOEFL Writing response on a 0-30 scale.
+Task: ${task.label}
+Prompt: ${task.prompt}
+Source/Context: ${task.source || 'N/A'}
+Essay: ${essay}
+Provide: Estimated Score (/30), Key Strengths, Grammar/Style Fixes, and a Revised Sample Paragraph.`;
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.settings.apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const usage = data.usageMetadata || {};
+        recordApiUsage(usage.promptTokenCount, usage.candidatesTokenCount);
+        const feedback = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No feedback returned.';
+
+        resEl.innerHTML = `
+          <div class="score-highlight">Gemini Writing Feedback</div>
+          <div style="white-space: pre-line; font-size: 13.5px;">${escapeHtml(feedback)}</div>
+          <div class="completion-footer">
+            <button onclick="renderWriting()">Edit Again</button>
+            <button class="primary" onclick="goHome()">Back to Home</button>
+          </div>
+        `;
+        resEl.classList.remove('hidden');
+      } catch (err) {
+        showToast('Could not reach Gemini for writing evaluation.');
+      }
+    }
+
+    // ==================== EXPORT / IMPORT JSON ====================
+    function exportExamsJSON() {
+      const payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        exams: state.exams
+      }, null, 2);
+
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `toefl-daily-exams-${TODAY_STR}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported exams JSON.');
+    }
+
+    function importExamsJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const importedList = Array.isArray(parsed) ? parsed : parsed.exams;
+          if (!Array.isArray(importedList) || importedList.length === 0) {
+            throw new Error('Invalid exam list');
+          }
+
+          const existingIds = new Set(state.exams.map(e => e.id));
+          let added = 0;
+          importedList.forEach(item => {
+            if (item && item.reading && item.listening) {
+              if (!item.id || existingIds.has(item.id)) {
+                item.id = `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+              }
+              state.exams.push(item);
+              added += 1;
+            }
+          });
+
+          if (added > 0) {
+            state.activeExamId = state.exams[state.exams.length - 1].id;
+            persistExams();
+            renderCalendar();
+            renderExamList();
+            renderHub();
+            showToast(`Imported ${added} exam(s).`);
+          } else {
+            showToast('No valid exams found in file.');
+          }
+        } catch (_) {
+          showToast('Failed to parse JSON file.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== UTILITIES ====================
+    function startCountdown(elementId, totalSeconds) {
+      if (state.sectionTimers[elementId]) {
+        clearInterval(state.sectionTimers[elementId]);
+      }
+      let rem = totalSeconds;
+      const el = document.getElementById(elementId);
+      if (el) el.textContent = formatSec(rem);
+
+      state.sectionTimers[elementId] = setInterval(() => {
+        rem -= 1;
+        if (el) el.textContent = formatSec(Math.max(0, rem));
+        if (rem <= 0) {
+          clearInterval(state.sectionTimers[elementId]);
+        }
+      }, 1000);
+    }
+
+    function formatSec(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
